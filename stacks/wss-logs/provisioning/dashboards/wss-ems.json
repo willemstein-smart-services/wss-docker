@@ -1,7 +1,7 @@
 {
  "uid": "wss-ems",
  "title": "WSS Marstek EMS",
- "version": 1,
+ "version": 2,
  "editable": true,
  "timezone": "Europe/Amsterdam",
  "refresh": "1m",
@@ -162,19 +162,69 @@
    }
   },
   {
-   "id": 3,
+   "id": 7,
+   "type": "row",
+   "title": "Uitschakelingen — waarom ging de EMS uit?",
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 5
+   },
+   "collapsed": false,
+   "panels": []
+  },
+  {
+   "id": 8,
    "type": "logs",
-   "title": "EMS event feed (Node-RED)",
-   "description": "EMS regel-events uit Node-RED: cmd, fault, failsafe, flags, dischargeLocked-transities. Filter: level=$level, zoek=$zoek.",
+   "title": "Disable- & fault-feed",
+   "description": "Alleen beslissingsregels: fault-redenen, aborts, flag-wissels (met oorzaak-label: 'via controller abort' vs 'EXTERNAL: HA watchdog/handmatig'), lock-transities en uitgegeven commands. Een 'flags: enabled=false/dryRun=true (EXTERNAL ...)' zÓNDER voorafgaande 'EMS fault:' = HA-watchdog of handmatige stop.",
    "datasource": {
     "type": "loki",
     "uid": "loki"
    },
    "gridPos": {
-    "h": 14,
+    "h": 12,
     "w": 24,
     "x": 0,
-    "y": 5
+    "y": 6
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "{job=\"syslog\", shost=\"NodeRED_EMS\", level=~\"$level\"} |~ \"fault|abort|flags:|failsafe|dischargeLocked|engine invalid|status:|cmd:\" |~ \"$zoek\" | json | line_format `{{ .ISODATE }} {{ .MSG }}`",
+     "refId": "A",
+     "queryType": "range"
+    }
+   ],
+   "options": {
+    "showTime": true,
+    "showLabels": false,
+    "showCommonLabels": false,
+    "wrapLogMessage": true,
+    "prettifyLogMessage": false,
+    "enableLogDetails": true,
+    "dedupStrategy": "none",
+    "sortOrder": "Descending"
+   }
+  },
+  {
+   "id": 3,
+   "type": "logs",
+   "title": "EMS event feed (Node-RED, alles)",
+   "description": "Alle EMS regel-events: cmd, fault, failsafe, flags, dischargeLocked-transities. Filter: level=$level, zoek=$zoek.",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "h": 12,
+    "w": 24,
+    "x": 0,
+    "y": 18
    },
    "targets": [
     {
@@ -206,7 +256,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 19
+    "y": 30
    },
    "collapsed": false,
    "panels": []
@@ -214,17 +264,17 @@
   {
    "id": 5,
    "type": "timeseries",
-   "title": "HA EMS/modbus warn+err",
-   "description": "Home Assistant syslog-regels die 'ems' of 'marstek' bevatten (marstek_modbus coordinator/client, script.ems_command 'Already running', template-errors).",
+   "title": "HA EMS/modbus per level",
+   "description": "Home Assistant syslog-regels die 'ems' of 'marstek' bevatten (marstek_modbus coordinator/client, script.ems_command, template-errors).",
    "datasource": {
     "type": "loki",
     "uid": "loki"
    },
    "gridPos": {
     "h": 8,
-    "w": 24,
+    "w": 12,
     "x": 0,
-    "y": 20
+    "y": 31
    },
    "targets": [
     {
@@ -268,6 +318,62 @@
    }
   },
   {
+   "id": 9,
+   "type": "timeseries",
+   "title": "HA 'Already running' rejects",
+   "description": "script.ems_command is mode: single — elke call die een nog-draaiende call raakt wordt door HA weggegooid ('Already running'). Een weggegooide set/start-call -> 15s 'Command confirmation timeout' -> fault -> abort -> EMS uit. Pieken hier correleren met disables.",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 31
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum(count_over_time({job=\"syslog\", program=\"homeassistant\"} |~ \"EMS Command: Already running\"[$__interval]))",
+     "refId": "A",
+     "legendFormat": "rejected calls"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 40,
+      "lineWidth": 1,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     },
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
    "id": 6,
    "type": "logs",
    "title": "HA EMS feed",
@@ -279,7 +385,7 @@
     "h": 12,
     "w": 24,
     "x": 0,
-    "y": 28
+    "y": 39
    },
    "targets": [
     {

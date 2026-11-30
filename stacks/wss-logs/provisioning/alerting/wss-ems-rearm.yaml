@@ -1,0 +1,94 @@
+# WSS — EMS auto-rearm notificatie.
+#
+# De "EMS auto re-arm" node in Node-RED zet ems_enabled weer aan en
+# ems_dry_run uit na een uitschakeling (met guards: 10s wachttijd,
+# geen hard fault <120s, max 5/uur). De syslog-emit "Auto-rearm"
+# komt via wss-syslog -> Loki {job="syslog", shost="NodeRED_EMS"}
+# binnen; deze alert pingt telegram-erik zodra die regel verschijnt.
+# Contact point staat in wss-heartbeat.yaml.
+
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: wss-ems-rearm
+    folder: WSS
+    interval: 1m
+    rules:
+      - uid: wss-ems-auto-rearm
+        title: EMS auto-rearm uitgevoerd
+        condition: C
+        noDataState: OK
+        execErrState: OK
+        for: 0s
+        isPaused: false
+        labels:
+          team: wss-ops
+        annotations:
+          summary: "EMS werd door Node-RED auto-rearm opnieuw geactiveerd (of een skip/budget-melding). Zie dashboard 'WSS Marstek EMS' voor de reden."
+        data:
+          - refId: A
+            datasourceUid: loki
+            queryType: instant
+            relativeTimeRange:
+              from: 120
+              to: 0
+            model:
+              refId: A
+              datasource:
+                type: loki
+                uid: loki
+              expr: 'count(count_over_time({job="syslog", shost="NodeRED_EMS"} |= "Auto-rearm"[90s])) or vector(0)'
+              instant: true
+              range: false
+              editorMode: code
+              queryType: instant
+          - refId: B
+            datasourceUid: __expr__
+            queryType: ''
+            relativeTimeRange:
+              from: 120
+              to: 0
+            model:
+              refId: B
+              datasource:
+                type: __expr__
+                uid: __expr__
+              type: reduce
+              expression: A
+              reducer: last
+              conditions:
+                - evaluator:
+                    params: [0, 0]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [B]
+                  reducer:
+                    type: last
+                  type: query
+          - refId: C
+            datasourceUid: __expr__
+            queryType: ''
+            relativeTimeRange:
+              from: 120
+              to: 0
+            model:
+              refId: C
+              datasource:
+                type: __expr__
+                uid: __expr__
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    params: [0.5]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [C]
+                  reducer:
+                    type: last
+                  type: query
