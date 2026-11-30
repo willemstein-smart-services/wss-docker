@@ -11,9 +11,12 @@
 #
 # TRUST-ZONE: beide containers hebben een EIGEN home-volume en krijgen
 #   alleen de credentials die expliciet geseed worden (zie CLI-SEED).
-#   Geen interne mounts (homarr/kuma/flows/web_www/backups) — de
-#   orchestrator bereikt de andere agents via docker_network (hostnames/
-#   IP's resolven via embedded DNS), niet via gedeelde volumes.
+#   Geen interne mounts (homarr/kuma/flows/backups) — de orchestrator
+#   bereikt de andere agents via docker_network (hostnames/IP's
+#   resolven via embedded DNS), niet via gedeelde volumes.
+#   UITZONDERING devin-test: PAC-docroot (wss-webserver/www) is
+#   wél gemount als workspace/web_www — sandbox mag PAC-site-
+#   wijzigingen testen vóór uitrol door de interne devin.
 #
 # Image: hetzelfde ghcr wss-devin image — loki_event.sh +
 #   wss_devin_selfcheck.sh zitten IN het image (/usr/local/lib/wss/bin);
@@ -81,7 +84,7 @@ services:
       TTYD_AGENT_NAME: "Agent: TestDevin"
       # Let op: GEEN '/' in DESC — '/' is de sed-delimiter in de
       # index-template render (entrypoint) en breekt de header-bar.
-      TTYD_AGENT_DESC: "Test-zone AI van Willemstein Smart Services — sandbox voor image-, script- en config-experimenten vóór uitrol naar devin (.61) en DevinKlant (.70). Eigen geseede credentials; geen interne mounts."
+      TTYD_AGENT_DESC: "Test-zone AI van Willemstein Smart Services — sandbox voor image-, script- en config-experimenten vóór uitrol naar devin (.61) en DevinKlant (.70). Eigen geseede credentials; PAC www-docroot gemount als web_www."
       TTYD_THEME: '{"background":"#0d0800","foreground":"#ffb000","cursor":"#ffb000","cursorAccent":"#000000","selectionBackground":"#4d3800","yellow":"#ffb000","brightYellow":"#ffcf66","brightBlack":"#3d2d1a"}'
     volumes:
       # Eigen home-volume: eigen credentials.toml, workspace, ssh-keys.
@@ -89,6 +92,9 @@ services:
       # Eigen cron.d + logs (zelfde volume-patroon als devin/klant)
       - /volume1/docker/devin-test/home/cron.d:/etc/cron.d
       - /volume1/docker/devin-test/home/logs:/var/log/wss
+      # PAC webserver docroot — zelfde mount als interne devin
+      # (workspace/web_www) zodat TestDevin de PAC-site kan beheren.
+      - /volume1/docker/wss-webserver/www:/home/devin/workspace/web_www
     working_dir: /home/devin/workspace
     stdin_open: true
     tty: true
