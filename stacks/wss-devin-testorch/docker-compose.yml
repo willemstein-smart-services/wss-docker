@@ -14,9 +14,11 @@
 #   Geen interne mounts (homarr/kuma/flows/backups) — de orchestrator
 #   bereikt de andere agents via docker_network (hostnames/IP's
 #   resolven via embedded DNS), niet via gedeelde volumes.
-#   UITZONDERING devin-test: PAC-docroot (wss-webserver/www) is
-#   wél gemount als workspace/web_www — sandbox mag PAC-site-
-#   wijzigingen testen vóór uitrol door de interne devin.
+#   UITZONDERING web_www: PAC-docroot (wss-webserver/www) is wél
+#   gemount als workspace/web_www — bij devin-test omdat de sandbox
+#   PAC-site-wijzigingen mag testen vóór uitrol door de interne devin;
+#   bij de orchestrator (sinds 10-12) voor lees/schrijf-toegang tot de
+#   PAC-handleiding zodat die zone kan zelfdocumenteren.
 #
 # Image: hetzelfde ghcr wss-devin image — loki_event.sh +
 #   wss_devin_selfcheck.sh zitten IN het image (/usr/local/lib/wss/bin);
@@ -124,12 +126,16 @@ services:
       # ttyd identiteit — in 1 oogopslag: dit is de ORCHESTRATOR (cyan)
       TTYD_TITLE: "DEVIN-ORCH"
       TTYD_AGENT_NAME: "Agent: Orchestrator"
-      TTYD_AGENT_DESC: "Orchestrator-AI van Willemstein Smart Services — verdeelt en coordineert werk over de Devin-zones (intern .61, klant .70, test .161). Eigen credentials; bereikt de andere agents via docker_network."
+      TTYD_AGENT_DESC: "Orchestrator-AI van Willemstein Smart Services — verdeelt en coordineert werk over de Devin-zones (intern .61, klant .70, test .161). Eigen credentials; bereikt de andere agents via docker_network; PAC www-docroot gemount als web_www."
       TTYD_THEME: '{"background":"#000a0d","foreground":"#00d0ff","cursor":"#00d0ff","cursorAccent":"#000000","selectionBackground":"#003d4d","cyan":"#00d0ff","brightCyan":"#66e6ff","brightBlack":"#1a2d3d"}'
     volumes:
       - /volume1/docker/devin-orchestrator/home:/home/devin
       - /volume1/docker/devin-orchestrator/home/cron.d:/etc/cron.d
       - /volume1/docker/devin-orchestrator/home/logs:/var/log/wss
+      # PAC webserver docroot — zelfde mount als interne devin
+      # (workspace/web_www) zodat Orchestrator de PAC-handleiding
+      # kan lezen/schrijven (zelfdocumentatie per zone).
+      - /volume1/docker/wss-webserver/www:/home/devin/workspace/web_www
     working_dir: /home/devin/workspace
     stdin_open: true
     tty: true
