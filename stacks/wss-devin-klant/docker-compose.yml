@@ -10,13 +10,21 @@
 #                           admin-2FA, interne scripts. Kroonjuwelen.
 #   - 'wss-devin-klant'   = KLANT-scope: ALLEEN klant-credentials. Fysiek
 #     (.70)                   onmogelijk bij interne creds te komen -> geen
-#                           interne volumes, geen interne env, geen interne
-#                           secrets-mounts.
+#                           interne env, geen interne secrets-mounts.
+#                           (volumes: alleen web_www-uitzondering, zie hieronder)
 #   Per-klant isolatie = credential-niveau (niet container-niveau):
 #     eigen git-repo + deploy key (repo-scoped), eigen SFTP-account
 #     (chroot webroot), eigen workspace-map + secrets-submap.
 #   High-trust klant (compliance/groot) -> eigen container afleiden van
 #   deze compose (zelfde image, eigen volumes) — 'tiered' model.
+#
+# UITZONDERING web_www (10-12, Erik): de PAC-docroot is WEL gemount —
+#   zelfde pad als bij devin (.61) en devin-test (.161) — zodat
+#   DevinKlant de PAC-handleiding/tools kan lezen én bewerken.
+#   Let op: dit geeft lees-toegang tot álle docroot-content
+#   (incl. finance_dashboard/config.php met WSS_SECRET_KEY); verder
+#   geldt de isolatie ongewijzigd: nog steeds geen homarr-, kuma-,
+#   flows-, backup- of devin-home-mounts en geen interne env/secrets.
 #
 # Image: hetzelfde ghcr wss-devin image als de interne container —
 # vanaf 1.2.4 zitten loki_event.sh + wss_devin_selfcheck.sh IN het image
@@ -64,9 +72,13 @@ services:
       # Eigen cron.d + logs (zelfde volume-patroon als devin)
       - /volume1/docker/devin-klant/home/cron.d:/etc/cron.d
       - /volume1/docker/devin-klant/home/logs:/var/log/wss
+      # PAC webserver docroot (10-12, Erik) — zelfde mount als bij devin/
+      # devin-test: DevinKlant kan de PAC-handleiding + tools benaderen.
+      # rw: lezen én bewerken; verscherp naar :ro als alleen lezen gewenst is.
+      - /volume1/docker/wss-webserver/www:/home/devin/workspace/web_www
       # PER-KLANT mounts (voorbeeld — activeer per geonboardde klant):
       # - /volume1/docker/klanten/<klant>:/home/devin/workspace/klanten/<klant>
-      # Geen homarr-, kuma-, flows-, web_www- of backup-mounts: dat is de
+      # Verder geen homarr-, kuma-, flows- of backup-mounts: dat blijft de
       # isolatie. Klant-SFTP/-DB loopt uitgaand via docker_network.
     working_dir: /home/devin/workspace
     stdin_open: true
