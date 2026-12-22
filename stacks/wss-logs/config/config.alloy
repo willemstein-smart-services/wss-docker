@@ -63,7 +63,22 @@ loki.source.file "wss_files" {
 	// site-app logs komen via wss_log_pull.sh (devin-cron,
 	// 15-min pull -> Loki push API) — bewust géén file-tail
 	// op de backup-mirror: dat gaf dubbele regels.
+	forward_to = [loki.relabel.report_jobs.receiver]
+}
+
+// Agent-rapporten (devin -p output, telegram-rapport): vrije tekst die
+// toevalig error-woorden bevat — eigen job-label zodat ze de
+// wss-cron-feeds niet voeden (PAC-4 feedbackloop). De glob hierboven
+// matcht álle *.log, dus de override gebeurt hier op filename.
+loki.relabel "report_jobs" {
 	forward_to = [loki.process.wss_files.receiver]
+
+	rule {
+		source_labels = ["filename"]
+		regex         = ".*/(noise-review|telegram-report|intake-ai-devin|onai-devin)\\.log"
+		target_label  = "job"
+		replacement   = "wss-report"
+	}
 }
 
 // wss-cron/mail-catcher bestanden krijgen van file_match statisch
