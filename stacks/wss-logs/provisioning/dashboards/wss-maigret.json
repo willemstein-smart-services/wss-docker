@@ -1,0 +1,171 @@
+{
+ "annotations": {"list": []},
+ "editable": true,
+ "fiscalYearStartMonth": 0,
+ "graphTooltip": 1,
+ "id": null,
+ "links": [
+  {
+   "asDropdown": false,
+   "icon": "external link",
+   "includeVars": false,
+   "keepTime": false,
+   "tags": [],
+   "targetBlank": true,
+   "title": "PAC: OSINT paper",
+   "tooltip": "",
+   "type": "link",
+   "url": "http://192.168.10.64/handleiding/security-osint/paper.html"
+  }
+ ],
+ "panels": [
+  {
+   "type": "text",
+   "title": "Maigret — periodieke OSINT-username-sweeps",
+   "gridPos": {"h": 4, "w": 24, "x": 0, "y": 0},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "options": {
+    "mode": "markdown",
+    "content": "Container `maigret` (192.168.10.71) draait wekelijks een sweep over de eigen handles (`usernames.txt`).\n\n**Details per handle** staan **niet** hier — reports (welke sites) landen op de NAS: `/volume1/docker/maigret/reports/<datum>/<handle>/report_<handle>.html`. Bekijk via `docker exec maigret` / File Manager. Bewust niet publiek (persoonlijke OSINT-data).\n\nRegels: `MAIGRET_SWEEP handle=… hits=N report=…` + `MAIGRET_SUMMARY handles=… hits_total=… failed=…`."
+   }
+  },
+  {
+   "type": "stat",
+   "title": "Handles gesweept (laatste run)",
+   "gridPos": {"h": 5, "w": 4, "x": 0, "y": 4},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "fieldConfig": {
+    "defaults": {"color": {"mode": "thresholds"}, "unit": "none",
+     "thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": null}]}},
+    "overrides": []
+   },
+   "options": {"colorMode": "value", "graphMode": "none", "justifyMode": "auto",
+    "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+    "textMode": "auto"},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "sum(last_over_time({job=\"docker\", container=\"maigret\"} |= \"MAIGRET_SUMMARY\" | logfmt | unwrap handles [7d]))",
+    "instant": true, "legendFormat": "", "queryType": "instant", "refId": "A"
+   }]
+  },
+  {
+   "type": "stat",
+   "title": "Hits totaal (laatste run)",
+   "gridPos": {"h": 5, "w": 4, "x": 4, "y": 4},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "fieldConfig": {
+    "defaults": {"color": {"mode": "thresholds"}, "unit": "none",
+     "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 50}]}},
+    "overrides": []
+   },
+   "options": {"colorMode": "value", "graphMode": "none", "justifyMode": "auto",
+    "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+    "textMode": "auto"},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "sum(last_over_time({job=\"docker\", container=\"maigret\"} |= \"MAIGRET_SUMMARY\" | logfmt | unwrap hits_total [7d]))",
+    "instant": true, "legendFormat": "", "queryType": "instant", "refId": "A"
+   }]
+  },
+  {
+   "type": "stat",
+   "title": "Mislukte handles (laatste run)",
+   "gridPos": {"h": 5, "w": 4, "x": 8, "y": 4},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "fieldConfig": {
+    "defaults": {"color": {"mode": "thresholds"}, "unit": "none",
+     "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}},
+    "overrides": []
+   },
+   "options": {"colorMode": "value", "graphMode": "none", "justifyMode": "auto",
+    "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+    "textMode": "auto"},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "sum(last_over_time({job=\"docker\", container=\"maigret\"} |= \"MAIGRET_SUMMARY\" | logfmt | unwrap failed [7d]))",
+    "instant": true, "legendFormat": "", "queryType": "instant", "refId": "A"
+   }]
+  },
+  {
+   "type": "stat",
+   "title": "Sweep-duur (s, laatste run)",
+   "gridPos": {"h": 5, "w": 4, "x": 12, "y": 4},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "fieldConfig": {
+    "defaults": {"color": {"mode": "thresholds"}, "unit": "s",
+     "thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": null}]}},
+    "overrides": []
+   },
+   "options": {"colorMode": "value", "graphMode": "none", "justifyMode": "auto",
+    "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+    "textMode": "auto"},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "sum(last_over_time({job=\"docker\", container=\"maigret\"} |= \"MAIGRET_SUMMARY\" | logfmt | unwrap duration_s [7d]))",
+    "instant": true, "legendFormat": "", "queryType": "instant", "refId": "A"
+   }]
+  },
+  {
+   "type": "timeseries",
+   "title": "Hits totaal per sweep (trend)",
+   "gridPos": {"h": 8, "w": 8, "x": 16, "y": 4},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "fieldConfig": {
+    "defaults": {"color": {"mode": "palette-classic"},
+     "custom": {"drawStyle": "bars", "fillOpacity": 70, "lineWidth": 1,
+      "showPoints": "always", "stacking": {"mode": "none"}},
+     "unit": "none", "mappings": []},
+    "overrides": []
+   },
+   "options": {"legend": {"displayMode": "hidden", "placement": "bottom", "calcs": []},
+    "tooltip": {"mode": "single", "sort": "none"}},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "sum(max_over_time({job=\"docker\", container=\"maigret\"} |= \"MAIGRET_SUMMARY\" | logfmt | unwrap hits_total [$__interval]))",
+    "legendFormat": "hits totaal", "refId": "A"
+   }]
+  },
+  {
+   "type": "bargauge",
+   "title": "Hits per handle (periode)",
+   "gridPos": {"h": 10, "w": 12, "x": 0, "y": 12},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "fieldConfig": {
+    "defaults": {"color": {"mode": "continuous-GrYlRd"}, "unit": "none", "mappings": []},
+    "overrides": []
+   },
+   "options": {"displayMode": "gradient", "minVizHeight": 10, "minVizWidth": 0,
+    "orientation": "horizontal", "reduceOptions": {"calcs": ["max"], "fields": "", "values": false},
+    "showUnfilled": true, "valueMode": "color"},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "sum by (handle) (max_over_time({job=\"docker\", container=\"maigret\"} |= \"MAIGRET_SWEEP\" |~ \"hits=[0-9]\" | logfmt | unwrap hits [$__range]))",
+    "legendFormat": "{{handle}}", "refId": "A"
+   }]
+  },
+  {
+   "type": "logs",
+   "title": "Sweep-regels (hits + samenvattingen)",
+   "gridPos": {"h": 10, "w": 12, "x": 12, "y": 12},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "options": {"dedupStrategy": "none", "enableLogDetails": true,
+    "prettifyLogMessage": false, "showCommonLabels": false, "showLabels": false,
+    "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "{job=\"docker\", container=\"maigret\"} |= \"MAIGRET_\"",
+    "refId": "A"
+   }]
+  }
+ ],
+ "refresh": "",
+ "schemaVersion": 39,
+ "tags": ["wss", "osint", "security"],
+ "templating": {"list": []},
+ "time": {"from": "now-7d", "to": "now"},
+ "timezone": "browser",
+ "title": "WSS Maigret — OSINT sweeps",
+ "uid": "wss-maigret",
+ "version": 1,
+ "weekStart": ""
+}
