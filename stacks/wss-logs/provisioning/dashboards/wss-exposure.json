@@ -26,7 +26,7 @@
    "datasource": {"type": "loki", "uid": "loki"},
    "options": {
     "mode": "markdown",
-    "content": "Container `exposure` (192.168.10.72) draait wekelijks `check.py`:\n\n- **InternetDB** (Shodan, authvrij) per target uit `targets.txt` — poorten + CVE-tags, diff t.o.v. vorige run\n- **Eigen TCP-connect-check** op `home` — vingt wat Shodan mist (de ZyXEL-exposure)\n- **HTTPS-security-headers** per domein\n- **WAN-drift**: verandert het publieke IP, dan logt hij `EXPOSURE_WAN_DRIFT` en checkt het actuele IP\n\n**Actie-signaal = `changed=true`** op EXPOSURE_IDB / EXPOSURE_DIRECT. Poortlijsten staan in de log-regels hieronder. Baseline & context: PAC (link rechtsboven)."
+    "content": "Container `exposure` (192.168.10.72) draait wekelijks `check.py`:\n\n- **InternetDB** (Shodan, authvrij) per target uit `targets.txt` — poorten + CVE-tags, diff t.o.v. vorige run\n- **Eigen TCP-connect-check** op `home` — vingt wat Shodan mist (de ZyXEL-exposure)\n- **HTTPS-security-headers** per domein (tabel hieronder)\n- **WAN-drift**: verandert het publieke IP, dan logt hij `EXPOSURE_WAN_DRIFT` en checkt het actuele IP\n\n**Actie-signaal = `changed=true`** op EXPOSURE_IDB / EXPOSURE_DIRECT. **`target`-dropdown** linksboven → CVE-tabel onderaan toont de CVE-tags van dat target (klikbaar → NVD-details + fix-info). Baseline & context: PAC (link rechtsboven)."
    }
   },
   {
@@ -168,7 +168,33 @@
    "title": "Security-headers per site (periode)",
    "gridPos": {"h": 8, "w": 12, "x": 12, "y": 9},
    "datasource": {"type": "loki", "uid": "loki"},
-   "fieldConfig": {"defaults": {}, "overrides": []},
+   "fieldConfig": {
+    "defaults": {
+     "mappings": [
+      {"type": "value", "options": {
+       "true": {"text": "✓", "color": "green"},
+       "false": {"text": "✗", "color": "red"},
+       "": {"text": "—", "color": "gray"}
+      }}
+     ]
+    },
+    "overrides": []
+   },
+   "transformations": [{
+    "id": "organize",
+    "options": {
+     "excludeByName": {
+      "Time": true, "Line": true, "labels": true, "job": true,
+      "container": true, "compose_project": true, "compose_service": true,
+      "filename": true, "source": true, "stream": true, "level": true,
+      "tsNs": true, "id": true, "nodeID": true
+     },
+     "indexByName": {"target": 0, "server": 1, "hsts": 2, "csp": 3,
+      "xfo": 4, "nosniff": 5},
+     "renameByName": {"target": "site", "server": "server",
+      "hsts": "HSTS", "csp": "CSP", "xfo": "X-Frame", "nosniff": "nosniff"}
+    }
+   }],
    "options": {"showHeader": true,
     "cellHeight": "sm",
     "footer": {"show": false, "reducer": ["sum"], "countRows": false}},
@@ -191,16 +217,112 @@
     "expr": "{job=\"docker\", container=\"exposure\"} |= \"EXPOSURE_\"",
     "refId": "A"
    }]
+  },
+  {
+   "type": "text",
+   "title": "CVE's lezen & fixen",
+   "gridPos": {"h": 6, "w": 16, "x": 0, "y": 27},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "options": {
+    "mode": "markdown",
+    "content": "De CVE-tabel rechtsonder toont de tags die **Shodan aan het IP koppelt** — software-niveau, niet jouw site-code. Klik een CVE → NVD-pagina met beschrijving + fix-info.\n\n- **`owner=zelf oplossen`** (`home`): jouw infra — ZyXEL-firmware/upstream → zelf actie\n- **`owner=hoster (niet zelf)`** (domeinen): shared-hosting-stack (LiteSpeed/PHP/MariaDB op de hoster-IP) → **niet door jou op te lossen**; bij stijgende trend: ticket bij hoster of migratie-overweging\n- Het `software=`-veld in EXPOSURE_IDB-regels toont wélke stack erachter zit"
+   }
+  },
+  {
+   "type": "stat",
+   "title": "CVE-tags — $target",
+   "gridPos": {"h": 6, "w": 8, "x": 16, "y": 27},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "fieldConfig": {
+    "defaults": {"color": {"mode": "thresholds"}, "unit": "none",
+     "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 10}, {"color": "red", "value": 50}]}},
+    "overrides": []
+   },
+   "options": {"colorMode": "value", "graphMode": "none", "justifyMode": "auto",
+    "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+    "textMode": "auto"},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "sum(last_over_time({job=\"docker\", container=\"exposure\"} |= \"EXPOSURE_IDB\" |~ \"target=$target \" | logfmt | unwrap vulns [7d]))",
+    "instant": true, "legendFormat": "", "queryType": "instant", "refId": "A"
+   }]
+  },
+  {
+   "type": "table",
+   "title": "CVE-tags voor $target (klik → NVD)",
+   "gridPos": {"h": 12, "w": 24, "x": 0, "y": 33},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "fieldConfig": {
+    "defaults": {
+     "mappings": [
+      {"type": "value", "options": {
+       "self": {"text": "zelf oplossen", "color": "orange"},
+       "hoster": {"text": "hoster (niet zelf)", "color": "blue"}
+      }}
+     ]
+    },
+    "overrides": [{
+     "matcher": {"id": "byName", "options": "cve"},
+     "properties": [{
+      "id": "links",
+      "value": [{"targetBlank": true, "title": "NVD-details",
+       "url": "https://nvd.nist.gov/vuln/detail/${__value.text}"}]
+     }]
+    }]
+   },
+   "transformations": [{
+    "id": "organize",
+    "options": {
+     "excludeByName": {
+      "Time": true, "Line": true, "labels": true, "job": true,
+      "container": true, "compose_project": true, "compose_service": true,
+      "filename": true, "source": true, "stream": true, "level": true,
+      "tsNs": true, "id": true, "nodeID": true, "target": true
+     },
+     "indexByName": {"cve": 0, "owner": 1},
+     "renameByName": {"cve": "CVE", "owner": "eigenaar"}
+    }
+   }],
+   "options": {"showHeader": true, "cellHeight": "sm",
+    "footer": {"show": false, "reducer": ["sum"], "countRows": false}},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "{job=\"docker\", container=\"exposure\"} |= \"EXPOSURE_CVE\" |~ \"target=$target cve=\" | logfmt",
+    "refId": "A"
+   }]
   }
  ],
  "refresh": "",
  "schemaVersion": 39,
  "tags": ["wss", "security", "exposure"],
- "templating": {"list": []},
+ "templating": {"list": [
+  {
+   "allValue": null,
+   "current": {},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "definition": "sum by (target) (count_over_time({job=\"docker\", container=\"exposure\"} |= \"EXPOSURE_IDB\" | logfmt [90d]))",
+   "hide": 0,
+   "includeAll": false,
+   "label": "target",
+   "multi": false,
+   "name": "target",
+   "options": [],
+   "query": {
+    "query": "sum by (target) (count_over_time({job=\"docker\", container=\"exposure\"} |= \"EXPOSURE_IDB\" | logfmt [90d]))",
+    "refId": "LokiVariableQueryEditor-VariableQuery",
+    "type": 5
+   },
+   "refresh": 2,
+   "regex": "/target=\"([^\"]+)\"/",
+   "skipUrlSync": false,
+   "sort": 1,
+   "type": "query"
+  }
+ ]},
  "time": {"from": "now-30d", "to": "now"},
  "timezone": "browser",
  "title": "WSS Exposure — externe footprint",
  "uid": "wss-exposure",
- "version": 1,
+ "version": 2,
  "weekStart": ""
 }

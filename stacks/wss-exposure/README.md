@@ -39,14 +39,18 @@ docker exec exposure python3 /opt/exposure/check.py
 ```
 EXPOSURE_WAN_IP ip=85.145.245.89
 EXPOSURE_WAN_DRIFT configured=85.145.245.89 current=...
-EXPOSURE_IDB target=home ip=.. ports=".." vulns=0 changed=false new="" gone=""
+EXPOSURE_IDB target=home ip=.. ports=".." vulns=0 software=".." changed=false new="" gone=""
+EXPOSURE_CVE target=csm-volleybal.nl cve=CVE-2024-1234 owner=hoster
 EXPOSURE_DIRECT target=home open="53,80,443,5000" changed=false new="" gone=""
 EXPOSURE_HEADERS target=csm server="LiteSpeed" hsts=true csp=false ...
 EXPOSURE_SUMMARY targets=4 duration_s=42
 ```
 
 `changed=true` op IDB of DIRECT = iets nieuws aan het internet —
-onderzoeken. Dashboard: "WSS Exposure" in de WSS-folder.
+onderzoeken. Dashboard: "WSS Exposure" in de WSS-folder —
+`target`-dropdown → CVE-tabel met NVD-links; `owner=self` = zelf
+fixen, `owner=hoster` = shared-hosting-stack (ticket bij de hoster,
+niet zelf oplosbaar).
 
 ## Randvoorwaarden
 

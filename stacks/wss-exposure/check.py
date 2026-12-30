@@ -103,14 +103,24 @@ for t, name, val in targets:
         print(f"EXPOSURE_IDB target={name} ip={ip} error=fetch_failed", flush=True)
     else:
         ports = sorted(idb.get("ports", []))
-        vulns = len(idb.get("vulns", []))
+        vulns = sorted(idb.get("vulns", []))
+        # cpe:/a:vendor:product -> product-namen (dedupe)
+        sw = sorted({c.replace("cpe:/a:", "").split(":")[-1]
+                     for c in idb.get("cpes", [])})
         prev = load_state(f"idb_{name}").get("ports", [])
         new = sorted(set(ports) - set(prev)); gone = sorted(set(prev) - set(ports))
         changed = bool(new or gone) if prev else False
         save_state(f"idb_{name}", {"ports": ports, "ts": int(time.time())})
         print(f'EXPOSURE_IDB target={name} ip={ip} ports="{",".join(map(str,ports))}" '
-              f'vulns={vulns} changed={str(changed).lower()} '
+              f'vulns={len(vulns)} software="{",".join(sw)}" '
+              f'changed={str(changed).lower()} '
               f'new="{",".join(map(str,new))}" gone="{",".join(map(str,gone))}"', flush=True)
+        # per-CVE regels -> CVE-tabel in Grafana. owner: 'self' =
+        # eigen infra (fix zelf), 'hoster' = shared-hosting-stack
+        # (niet zelf oplosbaar -> hoster-ticket bij toename)
+        owner = "self" if (name == "home" or t == "ip") else "hoster"
+        for v in vulns:
+            print(f"EXPOSURE_CVE target={name} cve={v} owner={owner}", flush=True)
 
     # --- eigen TCP-check (alleen voor ip/home — domeinen zijn shared hosting)
     if name == "home" or t == "ip":
