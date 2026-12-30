@@ -34,6 +34,25 @@ sh /opt/maigret/sweep.sh
 Output: `/volume1/docker/maigret/reports/<datum>/<handle>/`
 (`report_<handle>.html`, `.txt`, `.json`).
 
+## Resultaten volgen (Loki/Grafana)
+
+Per handle schrijft sweep.sh één regel naar stdout:
+
+```
+MAIGRET_SWEEP handle=erikwil hits=10 report=/reports/2026-12-30/erikwil/
+MAIGRET_SUMMARY handles=37 hits_total=210 failed=0 duration_s=1540 out=/reports/2026-12-30
+```
+
+Die landen via docker logs in de bestaande Loki-pipeline
+(`{job="docker"}`, label `container`). Query's:
+
+- `{job="docker", container="maigret"} |= "MAIGRET_SWEEP"` — hits per handle
+- `{job="docker", container="maigret"} |= "MAIGRET_SUMMARY"` — run-samenvattingen
+- `|~ "hits=[1-9]"` erachter → alleen handles mét vondsten
+
+De **reports zelf** (welke sites) blijven op de NAS —
+`docker exec maigret ls /reports/<datum>/` of File Manager/SSH.
+
 **Losse handle:**
 
 ```sh
