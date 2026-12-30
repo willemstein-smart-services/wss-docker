@@ -1,0 +1,53 @@
+# WSS-MAIGRET — OSINT username-sweeps (Maigret)
+# ================================================================
+# Doel: periodiek checken welke publieke accounts onder onze eigen
+# handles bestaan (digitale voetafdruk + club/business-monitoring).
+# Context: PAC → handleiding/security-osint (paper §Maigret,
+# exposure-baseline). Alleen EIGEN handles/usernames — geen derden.
+#
+# De officiële image is een CLI-tool, geen daemon → de container
+# blijft via 'sleep infinity' up; sweeps lopen via Portainer-console
+# of docker exec. Reports landen op de NAS (NIET publiek — persoonlijke
+# OSINT-data over eigen accounts).
+#
+# NAS-mappen (eenmalig aanmaken, zie README.md):
+#   /volume1/docker/maigret/usernames.txt   <- input (1 handle per regel)
+#   /volume1/docker/maigret/sweep.sh        <- batch-script
+#   /volume1/docker/maigret/reports/        <- output (html/json per run)
+#
+# IP: 192.168.10.71 | Netwerk: docker_network (external)
+# ================================================================
+services:
+  maigret:
+    image: soxoj/maigret:latest
+    pull_policy: always   # :latest is mutable -> altijd nieuwste pullen bij deploy
+    container_name: maigret
+    hostname: maigret
+    restart: unless-stopped
+    # Image heeft 'maigret' als ENTRYPOINT -> overschrijven met sleep,
+    # anders start de container een sweep met argument 'infinity' en stopt.
+    entrypoint: ["sleep", "infinity"]
+    # Fallback als soxoj/maigret onbereikbaar is: bouw eigen image —
+    # vervang image:+entrypoint: door onderstaande regels en zet de
+    # Dockerfile uit deze stack-map op de NAS (zie README.md):
+    #   build: .
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      TZ: Europe/Amsterdam
+    volumes:
+      # Reports (html/txt/json per sweep, datum-subdirs)
+      - /volume1/docker/maigret/reports:/reports
+      # Input-lijst + batch-script (read-only in de container)
+      - /volume1/docker/maigret/usernames.txt:/opt/maigret/usernames.txt:ro
+      - /volume1/docker/maigret/sweep.sh:/opt/maigret/sweep.sh:ro
+    networks:
+      docker_network:
+        ipv4_address: 192.168.10.71
+
+networks:
+  docker_network:
+    external: true

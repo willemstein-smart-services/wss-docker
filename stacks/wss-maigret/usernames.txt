@@ -1,0 +1,41 @@
+# Maigret sweep-lijst — eigen handles + club/business (per regel)
+# Regels met # en lege regels worden overgeslagen.
+# Bron: LastPass-export 2026-12-30, gededupliceerd; Denise/familie/
+# derden en lokale service-accounts bewust uitgesloten.
+awsstudent
+bldwillems
+csm.volleybal
+csm_volleybal_zoetermeer
+csmvolley
+csmvolleybal
+dynabox
+dynadr0pz
+erik0aa
+erikw12
+erikwil
+erikwillemstein
+erikwillemstein2
+erikwilswitch
+eventuallyiwillfindyou
+ewillemstein
+ewillemstein.scripting
+ewillemstein12
+ewillemstein54943
+giftcard
+giftcard13
+giftcardaa
+gonzaga
+gonzaga2
+idontreallycareanymore007
+mrmrsbos
+papafluitje
+printlabcreations
+theaagiftcard
+thegiftcard
+thegiftcardian
+waaromeenstomadresvan
+willem23
+willem_crypto
+willemstein
+wss
+wss_zoetermeer
