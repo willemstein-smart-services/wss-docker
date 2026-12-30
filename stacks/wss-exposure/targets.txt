@@ -1,0 +1,8 @@
+# Exposure-check targets — type|naam|waarde
+#   ip     -> internetdb + eigen TCP-port-check
+#   domain -> resolve + internetdb + HTTPS-security-headers
+# 'home' krijgt automatisch WAN-drift-detectie (checkt actuele ip).
+ip|home|85.145.245.89
+domain|willemste.in|willemste.in
+domain|csm-volleybal.nl|csm-volleybal.nl
+domain|printlabcreations.nl|printlabcreations.nl

@@ -1,0 +1,206 @@
+{
+ "annotations": {"list": []},
+ "editable": true,
+ "fiscalYearStartMonth": 0,
+ "graphTooltip": 1,
+ "id": null,
+ "links": [
+  {
+   "asDropdown": false,
+   "icon": "external link",
+   "includeVars": false,
+   "keepTime": false,
+   "tags": [],
+   "targetBlank": true,
+   "title": "PAC: exposure baseline",
+   "tooltip": "",
+   "type": "link",
+   "url": "http://192.168.10.64/handleiding/security-osint/exposure-baseline.html"
+  }
+ ],
+ "panels": [
+  {
+   "type": "text",
+   "title": "Exposure — periodieke externe-footprint-check",
+   "gridPos": {"h": 4, "w": 24, "x": 0, "y": 0},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "options": {
+    "mode": "markdown",
+    "content": "Container `exposure` (192.168.10.72) draait wekelijks `check.py`:\n\n- **InternetDB** (Shodan, authvrij) per target uit `targets.txt` — poorten + CVE-tags, diff t.o.v. vorige run\n- **Eigen TCP-connect-check** op `home` — vingt wat Shodan mist (de ZyXEL-exposure)\n- **HTTPS-security-headers** per domein\n- **WAN-drift**: verandert het publieke IP, dan logt hij `EXPOSURE_WAN_DRIFT` en checkt het actuele IP\n\n**Actie-signaal = `changed=true`** op EXPOSURE_IDB / EXPOSURE_DIRECT. Poortlijsten staan in de log-regels hieronder. Baseline & context: PAC (link rechtsboven)."
+   }
+  },
+  {
+   "type": "stat",
+   "title": "WAN-IP-drift events (periode)",
+   "gridPos": {"h": 5, "w": 4, "x": 0, "y": 4},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "fieldConfig": {
+    "defaults": {"color": {"mode": "thresholds"}, "unit": "none",
+     "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 1}]}},
+    "overrides": []
+   },
+   "options": {"colorMode": "value", "graphMode": "none", "justifyMode": "auto",
+    "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+    "textMode": "auto"},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "sum(count_over_time({job=\"docker\", container=\"exposure\"} |= \"EXPOSURE_WAN_DRIFT\" [$__range]))",
+    "instant": true, "legendFormat": "", "queryType": "instant", "refId": "A"
+   }]
+  },
+  {
+   "type": "stat",
+   "title": "CVE-tags totaal (laatste run)",
+   "gridPos": {"h": 5, "w": 4, "x": 4, "y": 4},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "fieldConfig": {
+    "defaults": {"color": {"mode": "thresholds"}, "unit": "none",
+     "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 10}, {"color": "red", "value": 50}]}},
+    "overrides": []
+   },
+   "options": {"colorMode": "value", "graphMode": "none", "justifyMode": "auto",
+    "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+    "textMode": "auto"},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "sum(last_over_time({job=\"docker\", container=\"exposure\"} |= \"EXPOSURE_IDB\" | logfmt | unwrap vulns [7d]))",
+    "instant": true, "legendFormat": "", "queryType": "instant", "refId": "A"
+   }]
+  },
+  {
+   "type": "stat",
+   "title": "Poort-wijzigingen home (periode)",
+   "gridPos": {"h": 5, "w": 4, "x": 8, "y": 4},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "fieldConfig": {
+    "defaults": {"color": {"mode": "thresholds"}, "unit": "none",
+     "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}},
+    "overrides": []
+   },
+   "options": {"colorMode": "value", "graphMode": "none", "justifyMode": "auto",
+    "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+    "textMode": "auto"},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "sum(count_over_time({job=\"docker\", container=\"exposure\"} |= \"EXPOSURE_DIRECT\" |= \"changed=true\" [$__range]))",
+    "instant": true, "legendFormat": "", "queryType": "instant", "refId": "A"
+   }]
+  },
+  {
+   "type": "stat",
+   "title": "Shodan-wijzigingen (periode)",
+   "gridPos": {"h": 5, "w": 4, "x": 12, "y": 4},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "fieldConfig": {
+    "defaults": {"color": {"mode": "thresholds"}, "unit": "none",
+     "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}},
+    "overrides": []
+   },
+   "options": {"colorMode": "value", "graphMode": "none", "justifyMode": "auto",
+    "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+    "textMode": "auto"},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "sum(count_over_time({job=\"docker\", container=\"exposure\"} |= \"EXPOSURE_IDB\" |= \"changed=true\" [$__range]))",
+    "instant": true, "legendFormat": "", "queryType": "instant", "refId": "A"
+   }]
+  },
+  {
+   "type": "stat",
+   "title": "Check-duur (s, laatste run)",
+   "gridPos": {"h": 5, "w": 4, "x": 16, "y": 4},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "fieldConfig": {
+    "defaults": {"color": {"mode": "thresholds"}, "unit": "s",
+     "thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": null}]}},
+    "overrides": []
+   },
+   "options": {"colorMode": "value", "graphMode": "none", "justifyMode": "auto",
+    "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+    "textMode": "auto"},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "sum(last_over_time({job=\"docker\", container=\"exposure\"} |= \"EXPOSURE_SUMMARY\" | logfmt | unwrap duration_s [7d]))",
+    "instant": true, "legendFormat": "", "queryType": "instant", "refId": "A"
+   }]
+  },
+  {
+   "type": "stat",
+   "title": "Targets (laatste run)",
+   "gridPos": {"h": 5, "w": 4, "x": 20, "y": 4},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "fieldConfig": {
+    "defaults": {"color": {"mode": "thresholds"}, "unit": "none",
+     "thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": null}]}},
+    "overrides": []
+   },
+   "options": {"colorMode": "value", "graphMode": "none", "justifyMode": "auto",
+    "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+    "textMode": "auto"},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "sum(last_over_time({job=\"docker\", container=\"exposure\"} |= \"EXPOSURE_SUMMARY\" | logfmt | unwrap targets [7d]))",
+    "instant": true, "legendFormat": "", "queryType": "instant", "refId": "A"
+   }]
+  },
+  {
+   "type": "timeseries",
+   "title": "CVE-tags per target (trend)",
+   "gridPos": {"h": 8, "w": 12, "x": 0, "y": 9},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "fieldConfig": {
+    "defaults": {"color": {"mode": "palette-classic"},
+     "custom": {"drawStyle": "line", "fillOpacity": 30, "lineWidth": 2,
+      "showPoints": "always", "stacking": {"mode": "none"}},
+     "unit": "none", "mappings": []},
+    "overrides": []
+   },
+   "options": {"legend": {"displayMode": "list", "placement": "bottom", "calcs": []},
+    "tooltip": {"mode": "multi", "sort": "desc"}},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "sum by (target) (max_over_time({job=\"docker\", container=\"exposure\"} |= \"EXPOSURE_IDB\" |~ \"vulns=[0-9]\" | logfmt | unwrap vulns [$__interval]))",
+    "legendFormat": "{{target}}", "refId": "A"
+   }]
+  },
+  {
+   "type": "table",
+   "title": "Security-headers per site (periode)",
+   "gridPos": {"h": 8, "w": 12, "x": 12, "y": 9},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "fieldConfig": {"defaults": {}, "overrides": []},
+   "options": {"showHeader": true,
+    "cellHeight": "sm",
+    "footer": {"show": false, "reducer": ["sum"], "countRows": false}},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "{job=\"docker\", container=\"exposure\"} |= \"EXPOSURE_HEADERS\" | logfmt",
+    "refId": "A"
+   }]
+  },
+  {
+   "type": "logs",
+   "title": "Check-regels (poorten, wijzigingen, headers)",
+   "gridPos": {"h": 10, "w": 24, "x": 0, "y": 17},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "options": {"dedupStrategy": "none", "enableLogDetails": true,
+    "prettifyLogMessage": false, "showCommonLabels": false, "showLabels": false,
+    "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "{job=\"docker\", container=\"exposure\"} |= \"EXPOSURE_\"",
+    "refId": "A"
+   }]
+  }
+ ],
+ "refresh": "",
+ "schemaVersion": 39,
+ "tags": ["wss", "security", "exposure"],
+ "templating": {"list": []},
+ "time": {"from": "now-30d", "to": "now"},
+ "timezone": "browser",
+ "title": "WSS Exposure — externe footprint",
+ "uid": "wss-exposure",
+ "version": 1,
+ "weekStart": ""
+}

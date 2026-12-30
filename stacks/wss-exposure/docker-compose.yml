@@ -1,0 +1,53 @@
+# WSS-EXPOSURE — periodieke externe-exposure-check
+# ================================================================
+# Wat: wekelijks (a) Shodan InternetDB per asset (poorten/vulns/hosts),
+# (b) eigen TCP-connect-check op het thuis-IP — de check die de
+# ZyXEL-exposure vond terwijl Shodan niets geïndexeerd had — en
+# (c) HTTPS-security-headers per domein. Diff t.o.v. vorige run ->
+# changed/new/gone in de log-regels.
+#
+# Shodan-plan = oss (free): internetdb.shodan.io is authvrij en dekt
+# ports/vulns/hostnames. Echte /shodan/host lookups + Monitor =
+# Membership ($49) — upgrade-pad, niet nodig voor deze basis.
+#
+# 'home' krijgt WAN-drift-detectie: bij gewijzigd publiek IP checkt
+# het script het ACTUELE ip en logt EXPOSURE_WAN_DRIFT.
+#
+# NAS-mappen (eenmalig, zie README.md):
+#   /volume1/docker/exposure/targets.txt  <- input
+#   /volume1/docker/exposure/check.py + run-loop.sh <- scripts
+#   /volume1/docker/exposure/state/       <- diff-status per run
+#
+# IP: 192.168.10.72 | Netwerk: docker_network (external)
+# ================================================================
+services:
+  exposure:
+    image: python:3.12-slim
+    pull_policy: always
+    container_name: exposure
+    hostname: exposure
+    restart: unless-stopped
+    entrypoint: ["sh", "/opt/exposure/run-loop.sh"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      TZ: Europe/Amsterdam
+      # Periodieke check: interval in seconden (604800 = 7 dagen)
+      SWEEP_ENABLED: "true"
+      SWEEP_INTERVAL: "604800"
+      SWEEP_START_DELAY: "90"
+    volumes:
+      - /volume1/docker/exposure/state:/reports/state
+      - /volume1/docker/exposure/targets.txt:/opt/exposure/targets.txt:ro
+      - /volume1/docker/exposure/check.py:/opt/exposure/check.py:ro
+      - /volume1/docker/exposure/run-loop.sh:/opt/exposure/run-loop.sh:ro
+    networks:
+      docker_network:
+        ipv4_address: 192.168.10.72
+
+networks:
+  docker_network:
+    external: true
