@@ -13,7 +13,7 @@ while IFS= read -r u; do
     # comments/lege regels overslaan
     case "$u" in ''|\#*) continue;; esac
     echo "=== sweep: $u ==="
-    maigret "$u" --top-sites 500 --timeout 15 \
+    maigret "$u" --top-sites 500 --timeout 15 --no-recursion \
         --folderoutput "$OUT/$u" --html --txt \
         2>&1 | tail -8
 done < "$LIST"

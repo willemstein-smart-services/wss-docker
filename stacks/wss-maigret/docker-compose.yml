@@ -24,9 +24,10 @@ services:
     container_name: maigret
     hostname: maigret
     restart: unless-stopped
-    # Image heeft 'maigret' als ENTRYPOINT -> overschrijven met sleep,
-    # anders start de container een sweep met argument 'infinity' en stopt.
-    entrypoint: ["sleep", "infinity"]
+    # Image heeft 'maigret' als ENTRYPOINT -> overschrijven met eigen
+    # run-loop: na ~60s een sweep, daarna elke SWEEP_INTERVAL (default
+    # 7d) opnieuw. Handmatig kan altijd extra via de console.
+    entrypoint: ["sh", "/opt/maigret/run-loop.sh"]
     # Fallback als soxoj/maigret onbereikbaar is: bouw eigen image —
     # vervang image:+entrypoint: door onderstaande regels en zet de
     # Dockerfile uit deze stack-map op de NAS (zie README.md):
@@ -38,12 +39,18 @@ services:
         max-file: "3"
     environment:
       TZ: Europe/Amsterdam
+      # Periodieke sweep: interval in seconden (604800 = 7 dagen).
+      # SWEEP_ENABLED=false -> container slaapt alleen (handmatig runs).
+      SWEEP_ENABLED: "true"
+      SWEEP_INTERVAL: "604800"
+      SWEEP_START_DELAY: "60"
     volumes:
       # Reports (html/txt/json per sweep, datum-subdirs)
       - /volume1/docker/maigret/reports:/reports
-      # Input-lijst + batch-script (read-only in de container)
+      # Input-lijst + scripts (read-only in de container)
       - /volume1/docker/maigret/usernames.txt:/opt/maigret/usernames.txt:ro
       - /volume1/docker/maigret/sweep.sh:/opt/maigret/sweep.sh:ro
+      - /volume1/docker/maigret/run-loop.sh:/opt/maigret/run-loop.sh:ro
     networks:
       docker_network:
         ipv4_address: 192.168.10.71
