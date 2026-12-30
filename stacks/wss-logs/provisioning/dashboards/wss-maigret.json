@@ -201,19 +201,16 @@
      }]
     }]
    },
-   "transformations": [{
-    "id": "organize",
-    "options": {
-     "excludeByName": {
-      "Time": true, "Line": true, "labels": true, "job": true,
-      "container": true, "compose_project": true, "compose_service": true,
-      "filename": true, "source": true, "stream": true, "level": true,
-      "tsNs": true, "id": true, "nodeID": true, "handle": true
-     },
-     "indexByName": {"site": 0, "url": 1},
-     "renameByName": {"site": "site", "url": "profiel-URL"}
-    }
-   }],
+   "transformations": [
+    {"id": "filterFieldsByName",
+     "options": {"include": {"names": ["site", "url"]}}},
+    {"id": "organize",
+     "options": {
+      "excludeByName": {},
+      "indexByName": {"site": 0, "url": 1},
+      "renameByName": {"site": "site", "url": "profiel-URL"}
+     }}
+   ],
    "options": {"showHeader": true, "cellHeight": "sm",
     "footer": {"show": false, "reducer": ["sum"], "countRows": false}},
    "targets": [{
@@ -268,6 +265,6 @@
  "timezone": "browser",
  "title": "WSS Maigret — OSINT sweeps",
  "uid": "wss-maigret",
- "version": 2,
+ "version": 3,
  "weekStart": ""
 }

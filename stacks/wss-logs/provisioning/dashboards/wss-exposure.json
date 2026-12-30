@@ -180,21 +180,19 @@
     },
     "overrides": []
    },
-   "transformations": [{
-    "id": "organize",
-    "options": {
-     "excludeByName": {
-      "Time": true, "Line": true, "labels": true, "job": true,
-      "container": true, "compose_project": true, "compose_service": true,
-      "filename": true, "source": true, "stream": true, "level": true,
-      "tsNs": true, "id": true, "nodeID": true
-     },
-     "indexByName": {"target": 0, "server": 1, "hsts": 2, "csp": 3,
-      "xfo": 4, "nosniff": 5},
-     "renameByName": {"target": "site", "server": "server",
-      "hsts": "HSTS", "csp": "CSP", "xfo": "X-Frame", "nosniff": "nosniff"}
-    }
-   }],
+   "transformations": [
+    {"id": "filterFieldsByName",
+     "options": {"include": {"names": ["target", "server", "hsts", "csp",
+      "xfo", "nosniff"]}}},
+    {"id": "organize",
+     "options": {
+      "excludeByName": {},
+      "indexByName": {"target": 0, "server": 1, "hsts": 2, "csp": 3,
+       "xfo": 4, "nosniff": 5},
+      "renameByName": {"target": "site", "server": "server",
+       "hsts": "HSTS", "csp": "CSP", "xfo": "X-Frame", "nosniff": "nosniff"}
+     }}
+   ],
    "options": {"showHeader": true,
     "cellHeight": "sm",
     "footer": {"show": false, "reducer": ["sum"], "countRows": false}},
@@ -270,19 +268,16 @@
      }]
     }]
    },
-   "transformations": [{
-    "id": "organize",
-    "options": {
-     "excludeByName": {
-      "Time": true, "Line": true, "labels": true, "job": true,
-      "container": true, "compose_project": true, "compose_service": true,
-      "filename": true, "source": true, "stream": true, "level": true,
-      "tsNs": true, "id": true, "nodeID": true, "target": true
-     },
-     "indexByName": {"cve": 0, "owner": 1},
-     "renameByName": {"cve": "CVE", "owner": "eigenaar"}
-    }
-   }],
+   "transformations": [
+    {"id": "filterFieldsByName",
+     "options": {"include": {"names": ["cve", "owner"]}}},
+    {"id": "organize",
+     "options": {
+      "excludeByName": {},
+      "indexByName": {"cve": 0, "owner": 1},
+      "renameByName": {"cve": "CVE", "owner": "eigenaar"}
+     }}
+   ],
    "options": {"showHeader": true, "cellHeight": "sm",
     "footer": {"show": false, "reducer": ["sum"], "countRows": false}},
    "targets": [{
@@ -323,6 +318,6 @@
  "timezone": "browser",
  "title": "WSS Exposure — externe footprint",
  "uid": "wss-exposure",
- "version": 2,
+ "version": 3,
  "weekStart": ""
 }
