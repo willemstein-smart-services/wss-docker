@@ -26,7 +26,7 @@
    "datasource": {"type": "loki", "uid": "loki"},
    "options": {
     "mode": "markdown",
-    "content": "Container `maigret` (192.168.10.71) draait wekelijks een sweep over de eigen handles (`usernames.txt`).\n\n**Details per handle** staan **niet** hier — reports (welke sites) landen op de NAS: `/volume1/docker/maigret/reports/<datum>/<handle>/report_<handle>.html`. Bekijk via `docker exec maigret` / File Manager. Bewust niet publiek (persoonlijke OSINT-data).\n\nRegels: `MAIGRET_SWEEP handle=… hits=N report=…` + `MAIGRET_SUMMARY handles=… hits_total=… failed=…`."
+    "content": "Container `maigret` (192.168.10.71) draait wekelijks een sweep over de eigen handles (`usernames.txt`).\n\n**Kies een handle in de `handle`-dropdown bovenaan** — de tabel onderaan toont dan de gevonden sites + URLs (klikbaar). Volledige dossiers staan op de NAS: `/volume1/docker/maigret/reports/<datum>/<handle>/report_<handle>.html`. Bewust niet publiek (persoonlijke OSINT-data).\n\nRegels: `MAIGRET_SWEEP handle=… hits=N report=…` + `MAIGRET_HIT handle=… site=… url=…` + `MAIGRET_SUMMARY handles=… hits_total=…`. MAIGRET_HIT-regels bestaan pas vanaf sweeps met de bijgewerkte sweep.sh."
    }
   },
   {
@@ -156,16 +156,105 @@
     "expr": "{job=\"docker\", container=\"maigret\"} |= \"MAIGRET_\"",
     "refId": "A"
    }]
+  },
+  {
+   "type": "stat",
+   "title": "Gevonden sites — $handle",
+   "gridPos": {"h": 4, "w": 8, "x": 0, "y": 22},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "fieldConfig": {
+    "defaults": {"color": {"mode": "thresholds"}, "unit": "none",
+     "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 10}]}},
+    "overrides": []
+   },
+   "options": {"colorMode": "value", "graphMode": "none", "justifyMode": "auto",
+    "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+    "textMode": "auto"},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "sum(count_over_time({job=\"docker\", container=\"maigret\"} |= \"MAIGRET_HIT\" |~ \"handle=$handle site=\" [$__range]))",
+    "instant": true, "legendFormat": "", "queryType": "instant", "refId": "A"
+   }]
+  },
+  {
+   "type": "text",
+   "title": "Filter",
+   "gridPos": {"h": 4, "w": 16, "x": 8, "y": 22},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "options": {
+    "mode": "markdown",
+    "content": "**`handle`-dropdown** (linksboven) filtert de tabel hieronder op de gekozen gebruikersnaam — site + profiel-URL per hit. URL's zijn klikbaar (opent in nieuw tabblad).\n\nLet op: presence ≠ eigenaar — generieke handles (wss, gonzaga, giftcard) bevatten hits van anderen. Volledige maigret-dossiers: `/volume1/docker/maigret/reports/`."
+   }
+  },
+  {
+   "type": "table",
+   "title": "Sites voor $handle",
+   "gridPos": {"h": 12, "w": 14, "x": 0, "y": 26},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": [{
+     "matcher": {"id": "byName", "options": "url"},
+     "properties": [{
+      "id": "links",
+      "value": [{"targetBlank": true, "title": "Open profiel", "url": "${__value.text}"}]
+     }]
+    }]
+   },
+   "options": {"showHeader": true, "cellHeight": "sm",
+    "footer": {"show": false, "reducer": ["sum"], "countRows": false}},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "{job=\"docker\", container=\"maigret\"} |= \"MAIGRET_HIT\" |~ \"handle=$handle site=\" | logfmt",
+    "refId": "A"
+   }]
+  },
+  {
+   "type": "logs",
+   "title": "Ruwe hit-regels — $handle",
+   "gridPos": {"h": 12, "w": 10, "x": 14, "y": 26},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "options": {"dedupStrategy": "none", "enableLogDetails": true,
+    "prettifyLogMessage": false, "showCommonLabels": false, "showLabels": false,
+    "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true},
+   "targets": [{
+    "datasource": {"type": "loki", "uid": "loki"},
+    "expr": "{job=\"docker\", container=\"maigret\"} |= \"MAIGRET_HIT\" |~ \"handle=$handle site=\"",
+    "refId": "A"
+   }]
   }
  ],
  "refresh": "",
  "schemaVersion": 39,
  "tags": ["wss", "osint", "security"],
- "templating": {"list": []},
+ "templating": {"list": [
+  {
+   "allValue": null,
+   "current": {},
+   "datasource": {"type": "loki", "uid": "loki"},
+   "definition": "sum by (handle) (count_over_time({job=\"docker\", container=\"maigret\"} |= \"MAIGRET_HIT\" | logfmt [90d]))",
+   "hide": 0,
+   "includeAll": false,
+   "label": "handle",
+   "multi": false,
+   "name": "handle",
+   "options": [],
+   "query": {
+    "query": "sum by (handle) (count_over_time({job=\"docker\", container=\"maigret\"} |= \"MAIGRET_HIT\" | logfmt [90d]))",
+    "refId": "LokiVariableQueryEditor-VariableQuery",
+    "type": 5
+   },
+   "refresh": 2,
+   "regex": "/handle=\"([^\"]+)\"/",
+   "skipUrlSync": false,
+   "sort": 1,
+   "type": "query"
+  }
+ ]},
  "time": {"from": "now-7d", "to": "now"},
  "timezone": "browser",
  "title": "WSS Maigret — OSINT sweeps",
  "uid": "wss-maigret",
- "version": 1,
+ "version": 2,
  "weekStart": ""
 }

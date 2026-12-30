@@ -36,10 +36,12 @@ Output: `/volume1/docker/maigret/reports/<datum>/<handle>/`
 
 ## Resultaten volgen (Loki/Grafana)
 
-Per handle schrijft sweep.sh één regel naar stdout:
+Per handle schrijft sweep.sh regels naar stdout — één per handle,
+één per gevonden site, één samenvatting per run:
 
 ```
 MAIGRET_SWEEP handle=erikwil hits=10 report=/reports/2026-12-30/erikwil/
+MAIGRET_HIT handle=erikwil site="GitHub" url=https://github.com/erikwil
 MAIGRET_SUMMARY handles=37 hits_total=210 failed=0 duration_s=1540 out=/reports/2026-12-30
 ```
 
@@ -47,11 +49,17 @@ Die landen via docker logs in de bestaande Loki-pipeline
 (`{job="docker"}`, label `container`). Query's:
 
 - `{job="docker", container="maigret"} |= "MAIGRET_SWEEP"` — hits per handle
+- `{job="docker", container="maigret"} |= "MAIGRET_HIT"` — site+URL per vondst
 - `{job="docker", container="maigret"} |= "MAIGRET_SUMMARY"` — run-samenvattingen
 - `|~ "hits=[1-9]"` erachter → alleen handles mét vondsten
 
-De **reports zelf** (welke sites) blijven op de NAS —
-`docker exec maigret ls /reports/<datum>/` of File Manager/SSH.
+**Dashboard "WSS Maigret"** (WSS-folder): `handle`-dropdown bovenaan
+filtert de site-tabel; URLs zijn klikbaar. MAIGRET_HIT-regels bestaan
+pas vanaf de eerste sweep met deze sweep.sh — daarvoor toont de
+dropdown alleen toekomstige data.
+
+De **volledige reports** (HTML-dossiers met meer velden) blijven op
+de NAS — `docker exec maigret ls /reports/<datum>/` of File Manager.
 
 **Losse handle:**
 

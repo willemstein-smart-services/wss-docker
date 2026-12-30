@@ -6,9 +6,10 @@
 #
 # Output (twee kanalen):
 #   1) bestanden: /reports/<YYYY-MM-DD>/<handle>/ (html + txt)
-#   2) stdout: MAIGRET_SWEEP-regels per handle + MAIGRET_SUMMARY-regel
-#      per run -> landen via docker logs in de Loki-pipeline; filter
-#      in Grafana op:  {container="maigret"} |= "MAIGRET_SWEEP"
+#   2) stdout: MAIGRET_SWEEP-regels per handle + MAIGRET_HIT per
+#      gevonden site + MAIGRET_SUMMARY-regel per run -> landen via
+#      docker logs in de Loki-pipeline; filter in Grafana op:
+#      {container="maigret"} |= "MAIGRET_"
 set -u
 LIST=/opt/maigret/usernames.txt
 OUT=/reports/$(date +%Y-%m-%d)
@@ -32,6 +33,12 @@ while IFS= read -r u; do
         TOTAL=$((TOTAL+n))
         # stdout-regel -> Loki (key=value zodat Grafana kan parsen)
         echo "MAIGRET_SWEEP handle=$u hits=$n report=$OUT/$u/"
+        # per-site hits -> Loki als MAIGRET_HIT (handle->sites dropdown
+        # in Grafana). '[+] Site: URL'-regels; \r->\n voor progress-bars
+        tr '\r' '\n' < "$TMP" | sed -n 's/^\[+\] \([^:]*\): \(http[^ ]*\).*/\1|\2/p' | \
+        while IFS='|' read -r site url; do
+            [ -n "$site" ] && echo "MAIGRET_HIT handle=$u site=\"$site\" url=$url"
+        done
     else
         N_FAIL=$((N_FAIL+1))
         echo "MAIGRET_SWEEP handle=$u hits=-1 status=failed"
