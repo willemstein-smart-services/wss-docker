@@ -38,6 +38,7 @@ caused by: connect ETIMEDOUT  # uptime-kuma [MONITOR] aggregate connect-fail (15
 Error: getaddrinfo EAI_AGAIN  # kuma/node check-path DNS-fail op wisselende targets (7x 26-11) — scoped op 'Error:'-prefix zodat site-app KUMA_DOWN "msg":"getaddrinfo EAI_AGAIN ..." NIET gematcht wordt
 Partial data response error   # Grafana plugin.loki downstream-query fail (grafana_scheduler -> wss-loki 500/connect, 9x ~70s 28-11 10:20) — interne monitoring-ruis; wss-loki zelf rapporteert echte ingest/query-fouten apart
 Plugin Request Completed.*status=error   # access-log duplicaat van elke gefaalde Grafana plugin-request (paart 1-op-1 met 'Partial data response error') — monitoring-artifact
+Request failed with status code 429   # uptime-kuma [MONITOR] check-artifact: target rate-limiteert kuma-requests (36x/3u 30-12, zelfde window als KUMA-storm) — zelfde familie als 'caused by: connect ETIMEDOUT'; echte downs blijven via site-app KUMA_DOWN zichtbaar
 
 # --- Syslog-side filters (wss-syslog.json, aparte familie van de docker-kaarten) ---
 # 'Syslog Feed (Filtered)' filtert óók:
